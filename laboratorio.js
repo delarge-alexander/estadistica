@@ -12,7 +12,10 @@ const LAB=[
 ['correlacion','Correlación','Mira qué aspecto tiene cada valor de r.'],
 ['entropia','Entropía de una moneda','Cuánta sorpresa hay según lo trucada que esté.'],
 ['softmax','Softmax y temperatura','De puntos a probabilidades, con el botón de la creatividad.'],
-['gradiente','Descenso de gradiente','Elige el tamaño del paso y baja al valle.']];
+['gradiente','Descenso de gradiente','Elige el tamaño del paso y baja al valle.'],
+['monty','Las tres puertas','Juega cientos de veces y compara cambiar con quedarte.'],
+['paseo','Paseos al azar','Quince paseos a cara o cruz. La franja es la distancia típica: la raíz de los pasos.'],
+['roc','Mover el corte de un clasificador','A la izquierda, casos normales; a la derecha, fraudes. Decide dónde salta la alarma.']];
 const W={};
 {
 const $=(e,s)=>e.querySelector(s);
@@ -77,6 +80,22 @@ W.entropia=el=>{el.innerHTML=desl('p','Probabilidad de cara',0,100,1,50)+'<svg c
 
 W.softmax=el=>{el.innerHTML=desl('a','Puntos de «gato»',-3,5,.5,3)+desl('b','Puntos de «perro»',-3,5,.5,2)+desl('c','Puntos de «pez»',-3,5,.5,0)+desl('t','Temperatura',.1,5,.1,1)+'<div class="hb"></div>';
   conecta(el,({a,b,c,t})=>{const m=Math.max(a,b,c),e=[a,b,c].map(x=>Math.exp((x-m)/t)),s=suma(e);$(el,'.hb').innerHTML=e.map((x,i)=>`<div><span>${['gato','perro','pez'][i]}</span><i><u style="width:${x/s*100}%"></u></i><b>${p100(x/s)}</b></div>`).join('');});};
+
+W.monty=el=>{let c=[0,0],q=[0,0];const pinta=()=>{el.innerHTML=`<div class="hb an">${[['Cambiar',c],['Quedarse',q]].map(([t,[g,n]])=>`<div><span>${t}</span><i><u style="width:${n?g/n*100:0}%"></u></i><b>${n?p100(g/n):'–'}</b></div>`).join('')}</div><p class="dice">${c[1]||q[1]?`Cambiando: ${N(c[0])} coches en ${N(c[1])} partidas. Quedándote: ${N(q[0])} en ${N(q[1])}.`:'Aún no has jugado ninguna partida.'}</p><div class="bts"><button data-m="c1">Cambiar 1 vez</button><button data-m="c100">Cambiar 100</button><button data-m="q100">Quedarse 100</button><button data-m="0" class="sec">Reiniciar</button></div>`;};
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;if(m==='0'){c=[0,0];q=[0,0];}else for(let i=0;i<+m.slice(1);i++){const acierto=R(0,2)===R(0,2);if(m[0]==='c'){c[1]++;if(!acierto)c[0]++;}else{q[1]++;if(acierto)q[0]++;}}pinta();$(el,`[data-m="${m}"]`).focus();};pinta();};
+
+W.paseo=el=>{let n=100;el.innerHTML=desl('n','Pasos',20,400,20,100)+'<svg class="lin" viewBox="0 0 300 160" role="img" aria-label="Quince paseos aleatorios"></svg><p class="dice"></p><div class="bts"><button>Otros quince paseos</button></div>';
+  const pinta=()=>{const Y=v=>80-v*25/Math.sqrt(n),X=i=>8+i/n*284,b=Array.from({length:41},(_,i)=>i*n/40);let fin=[];const l=Array.from({length:15},()=>{let s=0;const p=['8,80'],k=Math.max(1,Math.round(n/100));for(let i=1;i<=n;i++){s+=R(0,1)?1:-1;if(i%k===0||i===n)p.push(`${X(i).toFixed(1)},${Y(s)}`);}fin.push(s);return `<polyline points="${p.join(' ')}"/>`;}).join('');
+    $(el,'svg').innerHTML=`<polygon class="ar" points="${b.map(i=>`${X(i)},${Y(Math.sqrt(i))}`).join(' ')} ${b.reverse().map(i=>`${X(i)},${Y(-Math.sqrt(i))}`).join(' ')}"/><g class="fino">${l}</g>`;
+    $(el,'.dice').innerHTML=`Tras ${n} pasos, lo típico es acabar a unos √${n} ≈ <b>${N(Math.sqrt(n),1)}</b> del inicio. Aquí, ${fin.filter(x=>Math.abs(x)<=Math.sqrt(n)).length} de 15 han acabado dentro de la franja; a la larga son dos de cada tres.`;};
+  conecta(el,v=>{n=v.n;pinta();});$(el,'button').onclick=pinta;};
+
+W.roc=el=>{el.innerHTML=desl('s','Separación entre grupos',0,4,.1,1.5)+desl('c','Corte de la alarma',-3,6,.1,.8)+'<svg class="lin" viewBox="0 0 300 120" role="img" aria-label="Dos campanas y el corte"></svg><svg class="lin roc" viewBox="0 0 160 160" role="img" aria-label="Curva ROC con el punto actual"></svg><p class="dice"></p>';
+  const F=x=>{let s=0;const h=(x+8)/300;if(h<=0)return 0;for(let i=0;i<300;i++){const t=-8+(i+.5)*h;s+=Math.exp(-t*t/2);}return Math.min(1,s*h/Math.sqrt(2*Math.PI));};
+  conecta(el,({s,c})=>{const X=z=>30+(z+3)*26,g=m=>Array.from({length:91},(_,i)=>-3.8+i*.12).map(z=>`${X(z)},${110-85*Math.exp(-((z-m)**2)/2)}`).join(' '),vp=1-F(c-s),fp=1-F(c);
+    const [a,b]=el.querySelectorAll('svg');a.innerHTML=`<polyline class="gris" points="${g(0)}"/><polyline points="${g(s)}"/><line x1="${X(c)}" x2="${X(c)}" y1="8" y2="114" class="cor"/>`;
+    b.innerHTML=`<line class="ref" x1="10" y1="150" x2="150" y2="10"/><polyline points="${Array.from({length:61},(_,i)=>-4+i*.2).map(k=>`${10+(1-F(k))*140},${150-(1-F(k-s))*140}`).join(' ')}"/><circle cx="${10+fp*140}" cy="${150-vp*140}" r="5"/>`;
+    $(el,'.dice').innerHTML=`Pillas el <b>${p100(vp)}</b> de los fraudes y acusas al <b>${p100(fp)}</b> de los normales. Área bajo la curva: <b>${N(F(s/Math.SQRT2),2)}</b>, que no cambia al mover el corte.`;});};
 
 W.gradiente=el=>{let x=4,h=[4],l=.1;el.innerHTML=desl('l','Tasa de aprendizaje',.01,1.1,.01,.1)+'<svg class="lin" viewBox="0 0 300 140" role="img" aria-label="Valle con forma de parábola y los pasos dados"></svg><p class="dice"></p><div class="bts"><button data-g="1">Dar un paso</button><button data-g="10">10 pasos</button><button data-g="0" class="sec">Volver arriba</button></div>';
   const X=v=>150+v*24,Y=v=>128-v*v*4;const pinta=()=>{$(el,'svg').innerHTML=`<polyline points="${Array.from({length:101},(_,i)=>-5.4+i*.108).map(v=>`${X(v)},${Y(v)}`).join(' ')}"/><polyline class="ref" points="${h.map(v=>`${X(v)},${Y(v)}`).join(' ')}"/><circle cx="${X(x)}" cy="${Y(x)}" r="7"/>`;

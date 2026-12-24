@@ -66,7 +66,7 @@ function corregir(q,txt){
   const l=leer(txt);if(!l)return{r:'nada'};
   const eps=1e-9*Math.max(1,Math.abs(q.v));
   const ley=[...l];
-  if(q.prob)for(const o of l)if(!o.pct&&!o.frac&&Math.abs(o.v)>=(q.enPc?0:1))ley.push({v:o.v/100,dec:o.dec+2,falta:!q.enPc});
+  if(q.prob)for(const o of l)if(!o.pct&&!o.frac&&Math.abs(o.v)>=(q.enPc&&q.v<.01-1e-9?0:1))ley.push({v:o.v/100,dec:o.dec+2,falta:!q.enPc});
   for(const o of ley){
     const e=Math.abs(o.v-q.v);
     if(e<=eps)return{r:'ok',nota:o.falta?'Te ha faltado el signo %. Sin él, estarías diciendo un número mayor que 1, y una probabilidad nunca pasa de 1.':''};
